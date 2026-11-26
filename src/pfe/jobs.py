@@ -104,8 +104,12 @@ def train(experiment: str = "/Shared/pfe/event_impact") -> None:
             f"Jeu d'entraînement insuffisant : {len(df)} lignes (minimum technique 300, "
             "utile à partir de 1000). Vérifiez bv_event_car et le volume d'articles."
         )
-    res = train_and_log(df, experiment, f"{get_settings().catalog}.gold.event_magnitude")
+    cat = get_settings().catalog
+    res = train_and_log(df, experiment, f"{cat}.gold.event_magnitude")
     log.info(res)
+    res_dedup = train_and_log(df, experiment, f"{cat}.gold.event_magnitude_dedup",
+                              ablation=False, dedupe_window_min=75)
+    log.info({"dedup75": res_dedup})
 
 
 def health() -> None:
