@@ -154,7 +154,7 @@ def _log_confusion(y_true, y_pred, prefix: str = "") -> None:
 
 
 def train_and_log(df: pd.DataFrame, experiment: str, registered_name: str, n_splits: int = 5,
-                  holdout: float = 0.2, ablation: bool = True, dedupe_window_min: int | None = None) -> dict:
+                  holdout: float = 0.2, ablation: bool = True, dedupe_window_min: int | None = None, target="abs_car") -> dict:
     """df : une ligne par (article first, ticker) avec abs_car, features, published_utc, hk_security.
 
     Validation : TimeSeriesSplit avec `gap` + hold-out final chronologique.
