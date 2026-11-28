@@ -54,6 +54,43 @@ def build_models(seed: int = 42):
     }
 
 
+NAMES = ["faible", "moyenne", "forte"]
+
+def _log_confusion(y_true, y_pred, prefix: str = "") -> None:
+    import mlflow
+    from sklearn.metrics import classification_report, confusion_matrix
+
+    labels = [0, 1, 2]
+    cm = confusion_matrix(y_true, y_pred, labels=labels)
+    cmn = confusion_matrix(y_true, y_pred, labels=labels, normalize="true")
+    mlflow.log_dict({"classes": NAMES, "effectifs": cm.tolist(), "normalise_par_ligne": cmn.round(3).tolist()},
+                    f"{prefix}confusion_matrix.json")
+    rep = classification_report(y_true, y_pred, labels=labels, target_names=NAMES, output_dict=True, zero_division=0)
+    mlflow.log_dict(rep, f"{prefix}classification_report.json")
+    for i, n in enumerate(NAMES):
+        mlflow.log_metric(f"holdout_recall_{n}", float(cmn[i, i]))
+        mlflow.log_metric(f"holdout_precision_{n}", float(rep[n]["precision"]))
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        fig, ax = plt.subplots(figsize=(4.8, 4.2))
+        im = ax.imshow(cmn, vmin=0, vmax=1, cmap="Blues")
+        ax.set_xticks(range(3)); ax.set_xticklabels(NAMES)
+        ax.set_yticks(range(3)); ax.set_yticklabels(NAMES)
+        ax.set_xlabel("Classe prédite"); ax.set_ylabel("Classe réelle")
+        for i in range(3):
+            for j in range(3):
+                ax.text(j, i, f"{cm[i, j]}\n({cmn[i, j]:.0%})", ha="center", va="center",
+                        color="white" if cmn[i, j] > 0.5 else "black")
+        fig.colorbar(im)
+        fig.tight_layout()
+        mlflow.log_figure(fig, f"{prefix}confusion_matrix.png")
+        plt.close(fig)
+    except Exception:           # le graphique est facultatif : le JSON suffit
+        pass
+
 def train_and_log(df: pd.DataFrame, experiment: str, registered_name: str, n_splits: int = 5, holdout: float = 0.2) -> dict:
     """df : une ligne par (article first, ticker) avec abs_car, features, published_utc.
 
@@ -92,3 +129,4 @@ def train_and_log(df: pd.DataFrame, experiment: str, registered_name: str, n_spl
             mlflow.sklearn.log_model(model, "model", input_example=te[X_cols].head(3), registered_model_name=f"{registered_name}_{name}")
             results[name] = {"run_id": run.info.run_id, **m}
     return results
+
