@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 def _producer(s):
     from confluent_kafka import Producer
 
-    conf = {
+    kafka_conf = {
         "bootstrap.servers": s.kafka_bootstrap,
         "broker.address.family": "v4",
         "linger.ms": 50,
@@ -31,13 +31,13 @@ def _producer(s):
         "error_cb": lambda e: log.error("erreur kafka: %s", e),  # erreurs de connexion visibles
     }
     if s.kafka_password:  # Azure Event Hubs (API Kafka)
-        conf |= {
+        kafka_conf |= {
             "security.protocol": "SASL_SSL",
             "sasl.mechanism": "PLAIN",
             "sasl.username": "$ConnectionString",
             "sasl.password": s.kafka_password,
         }
-    return Producer(conf)
+    return Producer(kafka_conf)
 
 
 def _to_dict(msg) -> dict:
@@ -46,8 +46,8 @@ def _to_dict(msg) -> dict:
 
 
 def run(kind: str) -> None:
-    s = get_settings()
-    prod = _producer(s)
+    s     = get_settings()
+    prod  = _producer(s)
     topic = {"news": "raw.news", "bars": "raw.bars"}[kind]
 
     def _delivered(err, m):  # AJOUT : callback de livraison
@@ -60,7 +60,7 @@ def run(kind: str) -> None:
         d = _to_dict(msg)
         d["_received_utc"] = time.time()  # horodatage de 1re vue : base du contrôle anti-anticipation
         key = str(d.get("id") or f"{d.get('symbol')}:{d.get('timestamp')}")
-        prod.produce(topic, key=key, value=json.dumps(d, default=str), on_delivery=_delivered)  # AJOUT : on_delivery
+        prod.produce(topic, key = key, value = json.dumps(d, default = str), on_delivery = _delivered)  # AJOUT : on_delivery
         prod.poll(0)
 
     backoff = 1
