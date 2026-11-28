@@ -96,6 +96,7 @@ def enrich(lookback_hours: int = 72) -> None:
 
 def train(experiment: str = "/Shared/pfe/event_impact") -> None:
     from pfe.ml.event_classifier import train_and_log
+    from pfe.ml.event_direction import train_direction
 
     spark = _spark()
     df = spark.table(f"{get_settings().catalog}.gold.v_training_set").toPandas()
@@ -111,6 +112,12 @@ def train(experiment: str = "/Shared/pfe/event_impact") -> None:
                               ablation=False, dedupe_window_min=75)
     log.info({"dedup75": res_dedup})
 
+    res_std = train_and_log(df, experiment, f"{cat}.gold.event_magnitude_std", target="abs_car_std")
+    log.info({"magnitude_std": res_std})
+    res_dir = train_direction(df, experiment)
+    log.info({"direction": res_dir})
+    res_dir_sig = train_direction(df, experiment, significant_only=True)
+    log.info({"direction_signif": res_dir_sig})
 
 def health() -> None:
     """Contrôles de fraîcheur -> table ops.freshness (alimente le rapport « État de la plateforme »)."""
@@ -183,3 +190,4 @@ def compute_car(lookback_days: int = 60, market: str = "SPY") -> None:
             out[c] = out[c].astype("float64")
         out["load_ts"] = pd.Timestamp.now(tz="UTC")
         spark.createDataFrame(out).write.mode("append").saveAsTable(f"{cat}.business_vault.bv_event_car")
+

@@ -171,6 +171,11 @@ def train_and_log(df: pd.DataFrame, experiment: str, registered_name: str, n_spl
         if len(d) < 300:
             raise RuntimeError(f"Jeu dédupliqué trop petit : {len(d)} lignes (minimum 300).")
 
+    if target == "abs_car_std":
+        d = d[d["pre_vol_1d"].notna() & (d["pre_vol_1d"] > 0)].copy()
+        d["abs_car_std"] = d["abs_car"] / (d["pre_vol_1d"] * np.sqrt(76))
+        d = d.reset_index(drop=True)
+
     cut = int(len(d) * (1 - holdout))
     tr_mask = pd.Series(np.arange(len(d)) < cut, index=d.index)
 
@@ -178,9 +183,9 @@ def train_and_log(df: pd.DataFrame, experiment: str, registered_name: str, n_spl
     if vol_cols:                                              # imputation par la médiane du TRAIN
         d[vol_cols] = d[vol_cols].fillna(d.loc[tr_mask, vol_cols].median())
 
-    d["magnitude"] = make_target(d["abs_car"], tr_mask)
+    d["magnitude"] = make_target(d[target], tr_mask)
     tr, te = d[tr_mask], d[~tr_mask]
-    tag = f"dedup{dedupe_window_min}|" if dedupe_window_min else ""
+    tag = (f"dedup{dedupe_window_min}|" if dedupe_window_min else "") + (f"{target}|" if target != "abs_car" else "")
 
     mlflow.set_experiment(experiment)
     cat, num = _features(d, ALL_GROUPS)

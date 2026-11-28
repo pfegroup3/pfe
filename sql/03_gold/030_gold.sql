@@ -36,6 +36,7 @@ SELECT f.hk_article, f.hk_security, f.published_utc, f.source_name AS source,
        f.is_first, f.cluster_size,
        coalesce(n.n_tickers, 1) AS n_tickers,
        c.pre_vol_15m, c.pre_vol_1d,
+       f.car AS car, c.p_value AS p_value, c.t_stat AS t_stat,
        abs(f.car) AS abs_car
 FROM gold.fact_news_impact f
 LEFT JOIN business_vault.bv_event_car c
