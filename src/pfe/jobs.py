@@ -99,9 +99,9 @@ def train(experiment: str = "/Shared/pfe/event_impact") -> None:
 
     spark = _spark()
     df = spark.table(f"{get_settings().catalog}.gold.v_training_set").toPandas()
-    if len(df) < 300:
+    if len(df) < 1000:
         raise RuntimeError(
-            f"Jeu d'entraînement insuffisant : {len(df)} lignes (minimum technique 300, "
+            f"Jeu d'entraînement insuffisant : {len(df)} lignes (minimum technique 1000, "
             "utile à partir de 1000). Vérifiez bv_event_car et le volume d'articles."
         )
     cat = get_settings().catalog
