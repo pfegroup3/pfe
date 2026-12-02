@@ -2,19 +2,19 @@
     Connecteurs batch. Chaque source stocke le JSON brut ; le parsing vit en Silver.
 """
 from __future__ import annotations
- 
+
 import logging
 import random
 import time
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
-from pfe.common.timeutil import _dt, _rfc3339
- 
+
 import pandas as pd
- 
+
 from pfe.common.retry import get_json
+from pfe.common.timeutil import _dt, _rfc3339
 from pfe.ingestion.base import BaseSource, Record
- 
+
 log = logging.getLogger(__name__)
  
 class FinnhubNews(BaseSource):
@@ -194,7 +194,7 @@ class GdeltDoc(BaseSource):
  
 class AlpacaBars1m(BaseSource):
     """
-        Barres 1 min brutes (adjustment=raw) : on ajuste nous-mêmes -> recalculable et traçable.
+        Barres 1 min brutes (adjustment=raw) avec ajustement -> recalculable et traçable.
     """
     name          = "alpaca_bars_1m"
     bronze_table  = "bronze.raw_bars"

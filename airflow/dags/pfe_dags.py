@@ -8,8 +8,8 @@ from datetime import timedelta
 
 import pendulum
 from airflow.decorators import dag, task
-from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
 from airflow.providers.databricks.hooks.databricks import DatabricksHook
+from airflow.providers.databricks.operators.databricks import DatabricksRunNowOperator
 
 ENV = os.getenv("PFE_ENV", "dev")
 CONN = "databricks_default"
@@ -71,4 +71,7 @@ def stream_watchdog():
     check_pipeline()
 
 
-batch_5min(); daily(); train_weekly(); stream_watchdog()
+batch_5min()
+daily()
+train_weekly()
+stream_watchdog()
