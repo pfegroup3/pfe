@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+
 def merge_insert_only(spark, df, table: str, keys, source_name = None):
     from delta.tables import DeltaTable
 

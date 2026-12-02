@@ -138,9 +138,12 @@ def _log_confusion(y_true, y_pred, prefix: str = "") -> None:
 
         fig, ax = plt.subplots(figsize=(4.8, 4.2))
         im = ax.imshow(cmn, vmin=0, vmax=1, cmap="Blues")
-        ax.set_xticks(range(3)); ax.set_xticklabels(NAMES)
-        ax.set_yticks(range(3)); ax.set_yticklabels(NAMES)
-        ax.set_xlabel("Classe prédite"); ax.set_ylabel("Classe réelle")
+        ax.set_xticks(range(3)) 
+        ax.set_xticklabels(NAMES)
+        ax.set_yticks(range(3)) 
+        ax.set_yticklabels(NAMES)
+        ax.set_xlabel("Classe prédite") 
+        ax.set_ylabel("Classe réelle")
         for i in range(3):
             for j in range(3):
                 ax.text(j, i, f"{cm[i, j]}\n({cmn[i, j]:.0%})", ha="center", va="center",
@@ -149,7 +152,7 @@ def _log_confusion(y_true, y_pred, prefix: str = "") -> None:
         fig.tight_layout()
         mlflow.log_figure(fig, f"{prefix}confusion_matrix.png")
         plt.close(fig)
-    except Exception:           # le graphique est facultatif : le JSON suffit
+    except Exception:          # noqa: S110  le graphique est facultatif : le JSON suffit
         pass
 
 

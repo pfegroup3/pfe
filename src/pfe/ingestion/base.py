@@ -7,18 +7,16 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from pfe.common.timeutil import to_utc
 from typing import Any
 
 import requests
+from pyspark.sql.types import StringType, StructField, StructType, TimestampType
 
 from pfe.common.config import Settings
 from pfe.common.lakehouse import get_watermark, merge_insert_only, set_watermark
 from pfe.common.retry import SchemaDrift
 from pfe.common.runlog import run_log
-from pfe.common.config import get_symbols
-
-from pyspark.sql.types import StringType, StructField, StructType, TimestampType
+from pfe.common.timeutil import to_utc
 
 BRONZE_SCHEMA = StructType([
     StructField("source", StringType(), False),

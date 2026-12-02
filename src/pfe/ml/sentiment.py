@@ -4,10 +4,10 @@
 """
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
 import re
 
+import numpy as np
+import pandas as pd
 
 CATEGORIES = ["résultats", "fusion-acquisition", "direction", "réglementaire-juridique",
               "produit", "analyste-notation", "macro", "autre"]

@@ -7,8 +7,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from pfe.common.config import get_settings
-
-from pfe.ml.sentiment import ITEM_8K, FinBertScorer, categorize_8k, categorize_rules
+from pfe.ml.sentiment import FinBertScorer, categorize_8k, categorize_rules
 
 log = logging.getLogger(__name__)
 
@@ -32,11 +31,9 @@ def enrich(lookback_hours: int = 72) -> None:
     """
         Silver -> Business Vault : dédoublonnage, séance, sentiment FinBERT, catégorie.
     """
-    import pandas as pd
 
     from pfe.common.runlog import run_log
     from pfe.common.timeutil import attach_session, build_sessions
-    from pfe.ml.sentiment import ITEM_8K, FinBertScorer
     from pfe.transform.dedup import cluster_articles
 
     s, spark = get_settings(), _spark()
@@ -73,7 +70,7 @@ def enrich(lookback_hours: int = 72) -> None:
         d["model_version"] = "finbert-prosus-v1"
         d["category"] = [
             (categorize_8k(h) if src == "sec_8k" else None) or categorize_rules(t)
-            for h, t, src in zip(d["headline"], d["text"], d["record_source"])
+            for h, t, src in zip(d["headline"], d["text"], d["record_source"], strict=True)
         ]
         d["dup_rank"] = d["dup_rank"].astype("int32")
         d["cluster_size"] = d["cluster_size"].astype("int32")
