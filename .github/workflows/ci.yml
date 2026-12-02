@@ -31,7 +31,6 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
       - run: pip install pip-audit && pip-audit -r <(pip install -e . >/dev/null 2>&1; pip freeze --exclude-editable) || true
 
   bundle-validate:
