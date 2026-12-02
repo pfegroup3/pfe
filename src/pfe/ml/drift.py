@@ -1,4 +1,5 @@
 """Dérive : Population Stability Index (PSI) numérique et catégoriel."""
+
 from __future__ import annotations
 
 import numpy as np

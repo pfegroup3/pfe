@@ -1,4 +1,5 @@
 """Socle d'ingestion : Bronze append-only, versionné par hash, idempotent, avec quarantaine."""
+
 from __future__ import annotations
 
 import hashlib
@@ -18,23 +19,27 @@ from pfe.common.retry import SchemaDrift
 from pfe.common.runlog import run_log
 from pfe.common.timeutil import to_utc
 
-BRONZE_SCHEMA = StructType([
-    StructField("source", StringType(), False),
-    StructField("record_id", StringType(), False),
-    StructField("symbol", StringType(), True),
-    StructField("published_utc", TimestampType(), False),
-    StructField("updated_utc", TimestampType(), True),   
-    StructField("ingested_utc", TimestampType(), False),
-    StructField("payload", StringType(), False),
-    StructField("record_hash", StringType(), False),
-    StructField("schema_fp", StringType(), False),
-])
+BRONZE_SCHEMA = StructType(
+    [
+        StructField("source", StringType(), False),
+        StructField("record_id", StringType(), False),
+        StructField("symbol", StringType(), True),
+        StructField("published_utc", TimestampType(), False),
+        StructField("updated_utc", TimestampType(), True),
+        StructField("ingested_utc", TimestampType(), False),
+        StructField("payload", StringType(), False),
+        StructField("record_hash", StringType(), False),
+        StructField("schema_fp", StringType(), False),
+    ]
+)
 
-REJECTS_SCHEMA = StructType([
-    StructField("source", StringType(), False),
-    StructField("raw", StringType(), True),
-    StructField("error", StringType(), True),
-])
+REJECTS_SCHEMA = StructType(
+    [
+        StructField("source", StringType(), False),
+        StructField("raw", StringType(), True),
+        StructField("error", StringType(), True),
+    ]
+)
 
 
 @dataclass
@@ -59,11 +64,13 @@ class BaseSource(ABC):
     name: str
     bronze_table: str = "bronze.raw_events"
 
-    expected_keys: frozenset[str] = frozenset()  # clés minimales attendues -> détecte un changement de structure
+    expected_keys: frozenset[str] = (
+        frozenset()
+    )  # clés minimales attendues -> détecte un changement de structure
 
     def __init__(self, settings: Settings):
-        self.s       = settings
-        self.http    = requests.Session()
+        self.s = settings
+        self.http = requests.Session()
 
     @abstractmethod
     def fetch(self, since: datetime, until: datetime) -> Iterator[dict]: ...
@@ -79,13 +86,15 @@ class BaseSource(ABC):
 
 def run_source(spark, src: BaseSource, *, default_start: datetime, until: datetime | None = None) -> None:
     """
-        Ingestion fenêtrée : watermark - chevauchement -> fetch -> validation -> MERGE -> watermark.
+    Ingestion fenêtrée : watermark - chevauchement -> fetch -> validation -> MERGE -> watermark.
     """
     pfe_catalog = src.s.catalog
 
-    since = to_utc(get_watermark(spark, pfe_catalog, src.name, default_start))- timedelta(minutes=src.s.overlap_minutes)
+    since = to_utc(get_watermark(spark, pfe_catalog, src.name, default_start)) - timedelta(
+        minutes=src.s.overlap_minutes
+    )
     until = to_utc(until) or datetime.now(timezone.utc)
-    
+
     with run_log(spark, pfe_catalog, "ingest", src.name) as run_stats:
         good, bad, fingerprints = [], [], set()
 
@@ -96,11 +105,21 @@ def run_source(spark, src: BaseSource, *, default_start: datetime, until: dateti
                 rec = src.to_record(raw)
             except SchemaDrift:
                 raise
-            except Exception as exc:  # enregistrement illisible entrainant la mise en quarantaine, on évite l'arrêt du lot
-                bad.append({"source": src.name, "raw": json.dumps(raw, default=str)[:20000], "error": str(exc)[:500]})
+            except (
+                Exception
+            ) as exc:  # enregistrement illisible entrainant la mise en quarantaine, on évite l'arrêt du lot
+                bad.append(
+                    {"source": src.name, "raw": json.dumps(raw, default=str)[:20000], "error": str(exc)[:500]}
+                )
                 continue
             if rec is None or rec.record_id is None or rec.published_utc is None:
-                bad.append({"source": src.name, "raw": json.dumps(raw, default = str)[:20000], "error": "id/horodatage manquant"})
+                bad.append(
+                    {
+                        "source": src.name,
+                        "raw": json.dumps(raw, default=str)[:20000],
+                        "error": "id/horodatage manquant",
+                    }
+                )
                 continue
             fingerprints.add(schema_fingerprint(raw))
             good.append(
@@ -111,7 +130,7 @@ def run_source(spark, src: BaseSource, *, default_start: datetime, until: dateti
                     "published_utc": rec.published_utc,
                     "updated_utc": rec.updated_utc,
                     "ingested_utc": datetime.now(timezone.utc),
-                    "payload": json.dumps(rec.payload, default = str),
+                    "payload": json.dumps(rec.payload, default=str),
                     "record_hash": payload_hash(rec.payload),
                     "schema_fp": schema_fingerprint(rec.payload),
                 }
@@ -119,19 +138,19 @@ def run_source(spark, src: BaseSource, *, default_start: datetime, until: dateti
         run_stats.rejected, run_stats.kept = len(bad), len(good)
         if good:
             names = BRONZE_SCHEMA.fieldNames()
-            rows  = [tuple(g[n] for n in names) for g in good]   # ordre garanti = ordre du schéma
-            df    = spark.createDataFrame(rows, schema = BRONZE_SCHEMA)
+            rows = [tuple(g[n] for n in names) for g in good]  # ordre garanti = ordre du schéma
+            df = spark.createDataFrame(rows, schema=BRONZE_SCHEMA)
             merge_insert_only(
-                    spark, 
-                    df, 
-                    f"{pfe_catalog}.{src.bronze_table}", 
-                    ["source", "record_id", "record_hash"], 
-                    src.name
-                )
+                spark,
+                df,
+                f"{pfe_catalog}.{src.bronze_table}",
+                ["source", "record_id", "record_hash"],
+                src.name,
+            )
             set_watermark(spark, pfe_catalog, src.name, max(g["published_utc"] for g in good))
         if bad:
             spark.createDataFrame(
-                [(b["source"], b["raw"], b["error"]) for b in bad], schema = REJECTS_SCHEMA
+                [(b["source"], b["raw"], b["error"]) for b in bad], schema=REJECTS_SCHEMA
             ).write.mode("append").saveAsTable(f"{pfe_catalog}.bronze.rejects")
         if len(fingerprints) > 1:
             run_stats.message = f"Hétérogénéité de structure détectée ({len(fingerprints)} empreintes)"

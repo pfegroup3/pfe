@@ -1,8 +1,11 @@
 """Cycle de vie des modèles : challenger -> champion (alias MLflow) avec marge minimale."""
+
 from __future__ import annotations
 
 
-def promote_if_better(name: str, challenger_version: str, metric: str = "holdout_macro_f1", margin: float = 0.01) -> bool:
+def promote_if_better(
+    name: str, challenger_version: str, metric: str = "holdout_macro_f1", margin: float = 0.01
+) -> bool:
     from mlflow.tracking import MlflowClient
 
     c = MlflowClient()

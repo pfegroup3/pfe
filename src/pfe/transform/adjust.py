@@ -1,10 +1,13 @@
 """Ajustement des prix pour fractionnements et dividendes (méthode rétroactive, type CRSP)."""
+
 from __future__ import annotations
 
 import pandas as pd
 
 
-def adjustment_factor(close: pd.Series, splits: pd.Series | None = None, dividends: pd.Series | None = None) -> pd.Series:
+def adjustment_factor(
+    close: pd.Series, splits: pd.Series | None = None, dividends: pd.Series | None = None
+) -> pd.Series:
     """Facteur multiplicatif à appliquer à un prix brut de date d.
 
     close     : clôtures BRUTES indexées par date de séance
@@ -23,7 +26,9 @@ def adjustment_factor(close: pd.Series, splits: pd.Series | None = None, dividen
     return f.iloc[::-1].cumprod().iloc[::-1].shift(-1).fillna(1.0)
 
 
-def adjust_intraday(bars: pd.DataFrame, daily_factor: pd.Series, ts_col="bar_ts", tz="America/New_York") -> pd.DataFrame:
+def adjust_intraday(
+    bars: pd.DataFrame, daily_factor: pd.Series, ts_col="bar_ts", tz="America/New_York"
+) -> pd.DataFrame:
     """Applique le facteur de la séance aux barres 1 min (OHLC × f, volume ÷ f pour les splits)."""
     out = bars.copy()
     d = pd.to_datetime(out[ts_col], utc=True).dt.tz_convert(tz).dt.date

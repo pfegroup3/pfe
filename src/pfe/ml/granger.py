@@ -1,4 +1,5 @@
 """Modèle 3b : causalité de Granger sentiment agrégé -> volatilité (et sens inverse)."""
+
 from __future__ import annotations
 
 import warnings
@@ -25,5 +26,7 @@ def granger_pair(sentiment: pd.Series, volatility: pd.Series, max_lag: int = 6) 
             res = grangercausalitytests(d[[effect, cause]], maxlag=max_lag, verbose=False)
         for lag, r in res.items():
             p = r[0]["ssr_ftest"][1]
-            rows.append({"cause": cause, "effect": effect, "lag": lag, "p_value": p, "p_bonf": min(1.0, p * max_lag)})
+            rows.append(
+                {"cause": cause, "effect": effect, "lag": lag, "p_value": p, "p_bonf": min(1.0, p * max_lag)}
+            )
     return pd.DataFrame(rows)
