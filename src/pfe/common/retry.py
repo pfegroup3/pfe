@@ -1,4 +1,5 @@
 """Reprise automatique : backoff exponentiel, respect de Retry-After, détection de quota."""
+
 from __future__ import annotations
 
 import logging
@@ -43,7 +44,11 @@ http_retry = retry(
 @http_retry
 def get_json(session: requests.Session, url: str, *, params=None, headers=None, timeout: int = 30):
     r = session.get(url, params=params, headers=headers, timeout=timeout)
-    if r.status_code == 429 and r.headers.get("X-RateLimit-Remaining") == "0" and "Retry-After" not in r.headers:
+    if (
+        r.status_code == 429
+        and r.headers.get("X-RateLimit-Remaining") == "0"
+        and "Retry-After" not in r.headers
+    ):
         raise QuotaExceeded(f"Quota épuisé pour {url}")
     r.raise_for_status()
     return r.json()

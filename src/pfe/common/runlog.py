@@ -1,4 +1,5 @@
 """Journal d'exécution : volumes reçus / retenus / écartés, durée, résultat."""
+
 from __future__ import annotations
 
 import json
@@ -31,14 +32,20 @@ class RunStats:
 def run_log(spark, catalog: str, job: str, source: str = ""):
     from pfe.common.retry import QuotaExceeded, SchemaDrift
 
-    stats = RunStats(job = job, source = source)
-    t0    = time.monotonic()
+    stats = RunStats(job=job, source=source)
+    t0 = time.monotonic()
     try:
         yield stats
         if stats.status == "RUNNING":
             stats.status = "SUCCESS"
     except Exception as exc:
-        stats.status  = "QUOTA" if isinstance(exc, QuotaExceeded) else "SCHEMA_DRIFT" if isinstance(exc, SchemaDrift) else "FAILED"
+        stats.status = (
+            "QUOTA"
+            if isinstance(exc, QuotaExceeded)
+            else "SCHEMA_DRIFT"
+            if isinstance(exc, SchemaDrift)
+            else "FAILED"
+        )
         stats.message = f"{type(exc).__name__}: {exc}"[:2000]
         raise
     finally:

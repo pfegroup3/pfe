@@ -1,4 +1,5 @@
 """Modèle 3a : mouvements inhabituels (non supervisé) + attribution « expliqué par une nouvelle »."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -22,8 +23,15 @@ def features(bars: pd.DataFrame, window: int = 390) -> pd.DataFrame:
     return f.dropna()
 
 
-def detect(bars: pd.DataFrame, news_ts: pd.Series, *, train_frac: float = 0.6, contamination: float = 0.002,
-           news_window: tuple[str, str] = ("5min", "15min"), seed: int = 0) -> pd.DataFrame:
+def detect(
+    bars: pd.DataFrame,
+    news_ts: pd.Series,
+    *,
+    train_frac: float = 0.6,
+    contamination: float = 0.002,
+    news_window: tuple[str, str] = ("5min", "15min"),
+    seed: int = 0,
+) -> pd.DataFrame:
     """IsolationForest entraîné sur le début de la période (pas de fuite), puis scoring du reste.
 
     news_ts : horodatages UTC de publication des nouvelles du ticker (les 1res publications).
@@ -34,14 +42,22 @@ def detect(bars: pd.DataFrame, news_ts: pd.Series, *, train_frac: float = 0.6, c
     f = features(bars)
     cols = ["z_ret", "z_vol", "z_range"]
     n_tr = int(len(f) * train_frac)
-    iso = IsolationForest(n_estimators=300, contamination=contamination, random_state=seed, n_jobs=-1).fit(f.iloc[:n_tr][cols])
+    iso = IsolationForest(n_estimators=300, contamination=contamination, random_state=seed, n_jobs=-1).fit(
+        f.iloc[:n_tr][cols]
+    )
     out = f.iloc[n_tr:].copy()
     out["anomaly_score"] = -iso.score_samples(out[cols])
     out["is_anomaly"] = iso.predict(out[cols]) == -1
     nts = pd.DatetimeIndex(pd.to_datetime(news_ts, utc=True)).sort_values()
     after, before = pd.Timedelta(news_window[0]), pd.Timedelta(news_window[1])
     idx = nts.searchsorted(out.index - before)  # première nouvelle >= t - 15 min
-    has = (idx < len(nts)) & (nts[np.clip(idx, 0, max(len(nts) - 1, 0))] <= out.index + after) if len(nts) else np.zeros(len(out), bool)
+    has = (
+        (idx < len(nts)) & (nts[np.clip(idx, 0, max(len(nts) - 1, 0))] <= out.index + after)
+        if len(nts)
+        else np.zeros(len(out), bool)
+    )
     out["explained_by_news"] = np.asarray(has) & out["is_anomaly"].to_numpy()
-    out["anomaly_type"] = np.select([out.is_anomaly & out.explained_by_news, out.is_anomaly], ["expliquee", "inexpliquee"], "normal")
+    out["anomaly_type"] = np.select(
+        [out.is_anomaly & out.explained_by_news, out.is_anomaly], ["expliquee", "inexpliquee"], "normal"
+    )
     return out
