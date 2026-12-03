@@ -44,3 +44,13 @@ addopts = "-q"
 
 [tool.mypy]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Fichier de pipeline Databricks : spark et dbutils sont injectés par la plateforme
+module = "pfe.pipelines.consumer"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+# Les annotations de pandas-stubs sont trop strictes pour .loc[...] et les index temporels
+module = ["pfe.transform.adjust", "pfe.ml.anomaly"]
+disable_error_code = ["call-overload", "arg-type", "operator", "type-var"]

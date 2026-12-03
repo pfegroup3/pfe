@@ -11,6 +11,7 @@ import json
 import logging
 import sys
 import time
+from typing import Any
 
 from pfe.common.config import get_settings
 
@@ -67,6 +68,8 @@ def run(kind: str) -> None:
         prod.poll(0)
 
     backoff = 1
+
+    st: Any
     while True:
         try:
             if kind == "news":

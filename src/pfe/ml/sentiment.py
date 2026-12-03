@@ -6,6 +6,7 @@ sentiment (FinBERT) + catégorie d'événement ; évaluation vs échantillon ann
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -85,7 +86,7 @@ class FinBertScorer:
         """
         Cette methode appelle le modèle sur la liste des textes et calcule sentiment_score : positive - negative
         """
-        res = self.pipe([t or "" for t in texts])
+        res: Any = self.pipe([t or "" for t in texts])
         rows = [{d["label"].lower(): d["score"] for d in r} for r in res]
         out = pd.DataFrame(rows).reindex(columns=["positive", "negative", "neutral"]).fillna(0.0)
 

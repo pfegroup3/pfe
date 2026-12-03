@@ -17,7 +17,7 @@ from pfe.common.config import Settings
 from pfe.common.lakehouse import get_watermark, merge_insert_only, set_watermark
 from pfe.common.retry import SchemaDrift
 from pfe.common.runlog import run_log
-from pfe.common.timeutil import to_utc
+from pfe.common.timeutil import to_utc_dt
 
 BRONZE_SCHEMA = StructType(
     [
@@ -90,13 +90,14 @@ def run_source(spark, src: BaseSource, *, default_start: datetime, until: dateti
     """
     pfe_catalog = src.s.catalog
 
-    since = to_utc(get_watermark(spark, pfe_catalog, src.name, default_start)) - timedelta(
+    since = to_utc_dt(get_watermark(spark, pfe_catalog, src.name, default_start)) - timedelta(
         minutes=src.s.overlap_minutes
     )
-    until = to_utc(until) or datetime.now(timezone.utc)
+    until = to_utc_dt(until) or datetime.now(timezone.utc)
 
     with run_log(spark, pfe_catalog, "ingest", src.name) as run_stats:
-        good, bad, fingerprints = [], [], set()
+        good: list[dict[str, Any]] = []
+        bad, fingerprints = [], set()
 
         for raw in src.fetch(since, until):
             run_stats.received += 1

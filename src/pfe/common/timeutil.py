@@ -8,6 +8,7 @@ Règle anti-biais d'anticipation : une nouvelle n'est exploitable qu'à `publish
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import overload
 
 import numpy as np
 import pandas as pd
@@ -24,6 +25,19 @@ def to_utc(series: pd.Series, *, naive_tz: str | None = None) -> pd.Series:
         return pd.to_datetime(series, errors="coerce", utc=True)
     s = pd.to_datetime(series, errors="coerce")
     return s.dt.tz_localize(naive_tz, ambiguous="NaT", nonexistent="shift_forward").dt.tz_convert("UTC")
+
+
+@overload
+def to_utc_dt(x: datetime) -> datetime: ...
+@overload
+def to_utc_dt(x: datetime | None) -> datetime | None: ...
+def to_utc_dt(x):
+    """Version scalaire de to_utc : datetime naïf = UTC supposé ; None reste None."""
+    if x is None:
+        return None
+    if x.tzinfo is None:
+        return x.replace(tzinfo=timezone.utc)
+    return x.astimezone(timezone.utc)
 
 
 def build_sessions(start: str, end: str, calendar: str = "NYSE") -> pd.DataFrame:
@@ -65,8 +79,8 @@ def attach_session(df: pd.DataFrame, sessions: pd.DataFrame, ts_col: str = "publ
     after = (idx >= 0) & (east_tz_date == sd[prev]) & ~during
     out["session_type"] = np.select([during, pre_mkt, after], ["pendant", "avant", "apres"], default="ferme")
 
-    react = pd.to_datetime(np.where(during, tn, opens[nxt]), utc=True)
-    react = pd.Series(react, index=out.index).mask(idx + 1 >= n)  # calendrier trop court -> NaT
+    react_idx = pd.to_datetime(np.where(during, tn, opens[nxt]), utc=True)
+    react = pd.Series(react_idx, index=out.index).mask(idx + 1 >= n)  # calendrier trop court -> NaT
     out["reaction_start_utc"] = react
     out["session_date"] = np.where(during, sd[prev], sd[nxt])
     return out
