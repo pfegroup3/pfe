@@ -54,3 +54,12 @@ ignore_errors = true
 # Les annotations de pandas-stubs sont trop strictes pour .loc[...] et les index temporels
 module = ["pfe.transform.adjust", "pfe.ml.anomaly"]
 disable_error_code = ["call-overload", "arg-type", "operator", "type-var"]
+
+[tool.coverage.run]
+omit = [
+  "*/pfe/pipelines/*",   # pipeline DLT (spark, dlt, dbutils)
+  "*/pfe/streaming/*",   # producteur Kafka / Alpaca temps réel
+  "*/pfe/jobs.py",       # orchestration Spark
+  "*/pfe/common/lakehouse.py",
+  "*/pfe/common/runlog.py",
+]
