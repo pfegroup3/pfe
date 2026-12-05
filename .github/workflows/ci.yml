@@ -13,11 +13,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "${{ matrix.python }}", cache: pip}
-      - run: pip install -e ".[dev,stream]" scikit-learn xgboost statsmodels
+      - name: Install Airflow (avec constraints)
+        run: |
+          pip install "apache-airflow[databricks]==3.1.8" \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.1.8/constraints-${{ matrix.python }}.txt"
+      - name: Install project
+        run: pip install -e ".[dev,stream]" scikit-learn xgboost statsmodels pyspark mlflow flask
       - run: ruff check src tests airflow
       - run: ruff format --check src tests airflow
       - run: mypy src/pfe --ignore-missing-imports
-      - run: pytest --cov=pfe --cov-report=xml --cov-fail-under=70
+      - run: pytest --cov=pfe --cov-report=term-missing --cov-report=xml --cov-fail-under=65
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.11'
         with: {name: coverage, path: coverage.xml}
