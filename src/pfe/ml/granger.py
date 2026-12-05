@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import warnings
 
 import pandas as pd
@@ -21,9 +23,11 @@ def granger_pair(sentiment: pd.Series, volatility: pd.Series, max_lag: int = 6) 
     d = pd.concat({"sent": _stationary(sentiment), "vol": _stationary(volatility)}, axis=1).dropna()
     rows = []
     for cause, effect in (("sent", "vol"), ("vol", "sent")):
-        with warnings.catch_warnings():
+        # statsmodels récent n'a plus l'option `verbose` ; les anciennes versions affichent
+        # les résultats : on masque donc la sortie standard et les avertissements.
+        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
-            res = grangercausalitytests(d[[effect, cause]], maxlag=max_lag, verbose=False)
+            res = grangercausalitytests(d[[effect, cause]], maxlag=max_lag)
         for lag, r in res.items():
             p = r[0]["ssr_ftest"][1]
             rows.append(

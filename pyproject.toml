@@ -63,3 +63,7 @@ omit = [
   "*/pfe/common/lakehouse.py",
   "*/pfe/common/runlog.py",
 ]
+
+[tool.coverage.report]
+skip_empty = true      # masque les fichiers sans aucune instruction (les __init__.py vides)
+skip_covered = true    # masque aussi les fichiers déjà couverts à 100 %
