@@ -15,7 +15,7 @@ jobs:
         with: {python-version: "${{ matrix.python }}", cache: pip}
       - name: Install Airflow (avec constraints)
         run: |
-          pip install "apache-airflow[databricks]==3.1.8" \
+          pip install "apache-airflow[databricks,fab]==3.1.8" \
             --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.1.8/constraints-${{ matrix.python }}.txt"
       - name: Install project
         run: pip install -e ".[dev,stream]" scikit-learn xgboost statsmodels pyspark mlflow flask
