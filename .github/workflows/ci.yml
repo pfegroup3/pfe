@@ -43,13 +43,15 @@ jobs:
     runs-on: ubuntu-latest
     needs: quality
     steps:
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+          BUNDLE_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+    steps:
       - uses: actions/checkout@v4
       - uses: databricks/setup-cli@main
       - run: databricks bundle validate -t staging
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
-          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
 
   docker:
     runs-on: ubuntu-latest
