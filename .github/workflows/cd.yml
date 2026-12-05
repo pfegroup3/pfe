@@ -4,29 +4,27 @@ on:
   release: {types: [published]}
 permissions: {contents: read, id-token: write, packages: write}
 
-env:
-  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-  BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
-  BUNDLE_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
-
 jobs:
   staging:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: staging
-    env: {DATABRICKS_HOST: "${{ secrets.DATABRICKS_HOST }}"}
+    env:
+        DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+        DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+        BUNDLE_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install build
       - uses: databricks/setup-cli@main
-      - run: databricks bundle deploy -t staging --var="warehouse_id=${{ vars.WAREHOUSE_ID }}"
+      - run: databricks bundle deploy -t staging
       - name: Initialiser schémas / vault / gold
-        run: databricks bundle run init_schema -t staging --var="warehouse_id=${{ vars.WAREHOUSE_ID }}"
+        run: databricks bundle run init_schema -t staging
       - name: Test de fumée (ingestion + enrichissement)
-        run: databricks bundle run batch_ingest -t staging --var="warehouse_id=${{ vars.WAREHOUSE_ID }}"
+        run: databricks bundle run batch_ingest -t staging
 
   image:
     if: github.event_name == 'release'
@@ -43,11 +41,15 @@ jobs:
     needs: image
     runs-on: ubuntu-latest
     environment: production        # approbation manuelle requise
-    env: {DATABRICKS_HOST: "${{ secrets.DATABRICKS_HOST_PROD }}"}
+    env:
+        DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+        DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+        BUNDLE_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install build
       - uses: databricks/setup-cli@main
-      - run: databricks bundle deploy -t prod --var="warehouse_id=${{ vars.WAREHOUSE_ID_PROD }}"
+      - run: databricks bundle deploy -t prod
