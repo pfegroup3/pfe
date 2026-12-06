@@ -1,7 +1,8 @@
 """
-    Modèle 2c : direction de la réaction (CAR > 0) — test de la valeur prédictive du sentiment.
-    Le sentiment renseigne sur le SENS d'une réaction, pas sur son ampleur : c'est le test pertinent de FinBERT.
+Modèle 2c : direction de la réaction (CAR > 0) — test de la valeur prédictive du sentiment.
+Le sentiment renseigne sur le SENS d'une réaction, pas sur son ampleur : c'est le test pertinent de FinBERT.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -31,14 +32,23 @@ def _build(kind: str, cat: list[str], num: list[str], seed: int = 42):
         parts.append(("c", OneHotEncoder(handle_unknown="ignore", min_frequency=10), cat))
     if num:
         parts.append(("n", StandardScaler(), num))
-    clf = (LogisticRegression(max_iter=1000, class_weight="balanced") if kind == "logreg"
-           else RandomForestClassifier(n_estimators=300, min_samples_leaf=10,
-                                       class_weight="balanced_subsample", n_jobs=-1, random_state=seed))
+    clf = (
+        LogisticRegression(max_iter=1000, class_weight="balanced")
+        if kind == "logreg"
+        else RandomForestClassifier(
+            n_estimators=300,
+            min_samples_leaf=10,
+            class_weight="balanced_subsample",
+            n_jobs=-1,
+            random_state=seed,
+        )
+    )
     return Pipeline([("p", ColumnTransformer(parts)), ("m", clf)])
 
 
 def _auc(y, p) -> float:
     from sklearn.metrics import roc_auc_score
+
     return float(roc_auc_score(y, p)) if len(set(y)) > 1 else float("nan")
 
 
@@ -56,16 +66,19 @@ def _evaluate(model, tr: pd.DataFrame, te: pd.DataFrame, X_cols: list[str], n_sp
     model.fit(tr[X_cols], tr["up"])
     proba = model.predict_proba(te[X_cols])[:, 1]
     pred = (proba >= 0.5).astype(int)
-    return {"cv_auc_mean": float(np.nanmean(cv)) if cv else float("nan"),
-            "cv_auc_std": float(np.nanstd(cv)) if cv else float("nan"),
-            "holdout_auc": _auc(te["up"], proba),
-            "holdout_acc": float(accuracy_score(te["up"], pred)),
-            "holdout_bal_acc": float(balanced_accuracy_score(te["up"], pred)),
-            "holdout_logloss": float(log_loss(te["up"], np.clip(proba, 1e-6, 1 - 1e-6), labels=[0, 1]))}
+    return {
+        "cv_auc_mean": float(np.nanmean(cv)) if cv else float("nan"),
+        "cv_auc_std": float(np.nanstd(cv)) if cv else float("nan"),
+        "holdout_auc": _auc(te["up"], proba),
+        "holdout_acc": float(accuracy_score(te["up"], pred)),
+        "holdout_bal_acc": float(balanced_accuracy_score(te["up"], pred)),
+        "holdout_logloss": float(log_loss(te["up"], np.clip(proba, 1e-6, 1 - 1e-6), labels=[0, 1])),
+    }
 
 
-def train_direction(df: pd.DataFrame, experiment: str, n_splits: int = 5, holdout: float = 0.2,
-                    significant_only: bool = False) -> dict:
+def train_direction(
+    df: pd.DataFrame, experiment: str, n_splits: int = 5, holdout: float = 0.2, significant_only: bool = False
+) -> dict:
     """Classe 1 = CAR > 0. significant_only : ne garde que les événements avec p_value < 0,05."""
     import mlflow
     from scipy.stats import spearmanr
@@ -90,10 +103,16 @@ def train_direction(df: pd.DataFrame, experiment: str, n_splits: int = 5, holdou
 
     mlflow.set_experiment(experiment)
     full_cat, full_num = _features(d, ALL_GROUPS)
-    results: dict = {"n": len(d), "part_hausse_train": float(tr["up"].mean()),
-                     "spearman_sentiment_car": float(rho), "spearman_p": float(rho_p)}
+    results: dict = {
+        "n": len(d),
+        "part_hausse_train": float(tr["up"].mean()),
+        "spearman_sentiment_car": float(rho),
+        "spearman_p": float(rho_p),
+    }
 
-    runs = [("prior", "prior", ALL_GROUPS)] + [(lab, k, g) for lab, g in VARIANTES for k in ("logreg", "random_forest")]
+    runs = [("prior", "prior", ALL_GROUPS)] + [
+        (lab, k, g) for lab, g in VARIANTES for k in ("logreg", "random_forest")
+    ]
     for label, kind, groups in runs:
         cat, num = _features(d, groups)
         X_cols = full_cat + full_num if kind == "prior" else cat + num
@@ -102,8 +121,16 @@ def train_direction(df: pd.DataFrame, experiment: str, n_splits: int = 5, holdou
         model = _build(kind, *(([], []) if kind == "prior" else (cat, num)))
         with mlflow.start_run(run_name=f"{tag}{label}|{kind}"):
             m = _evaluate(model, tr, te, X_cols, n_splits)
-            mlflow.log_params({"task": "direction", "variante": label, "model": kind, "n": len(d),
-                               "significant_only": significant_only, "features": ",".join(X_cols)})
+            mlflow.log_params(
+                {
+                    "task": "direction",
+                    "variante": label,
+                    "model": kind,
+                    "n": len(d),
+                    "significant_only": significant_only,
+                    "features": ",".join(X_cols),
+                }
+            )
             mlflow.log_metrics({**m, "spearman_sentiment_car": float(rho), "spearman_p": float(rho_p)})
             results[f"{label}|{kind}"] = m
     return results

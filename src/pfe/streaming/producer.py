@@ -4,12 +4,14 @@ Temps réel : Alpaca (news + barres 1 min) -> Kafka / Azure Event Hubs. Un proce
 Usage : pfe-stream news | pfe-stream bars
 Reconnexion automatique avec backoff ; les doublons sont neutralisés en aval (clé d'idempotence).
 """
+
 from __future__ import annotations
 
 import json
 import logging
 import sys
 import time
+from typing import Any
 
 from pfe.common.config import get_settings
 
@@ -46,8 +48,8 @@ def _to_dict(msg) -> dict:
 
 
 def run(kind: str) -> None:
-    s     = get_settings()
-    prod  = _producer(s)
+    s = get_settings()
+    prod = _producer(s)
     topic = {"news": "raw.news", "bars": "raw.bars"}[kind]
 
     def _delivered(err, m):  # AJOUT : callback de livraison
@@ -60,10 +62,14 @@ def run(kind: str) -> None:
         d = _to_dict(msg)
         d["_received_utc"] = time.time()  # horodatage de 1re vue : base du contrôle anti-anticipation
         key = str(d.get("id") or f"{d.get('symbol')}:{d.get('timestamp')}")
-        prod.produce(topic, key = key, value = json.dumps(d, default = str), on_delivery = _delivered)  # AJOUT : on_delivery
+        prod.produce(
+            topic, key=key, value=json.dumps(d, default=str), on_delivery=_delivered
+        )  # AJOUT : on_delivery
         prod.poll(0)
 
     backoff = 1
+
+    st: Any
     while True:
         try:
             if kind == "news":
@@ -89,10 +95,7 @@ def run(kind: str) -> None:
 
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO, 
-        format="%(asctime)s %(levelname)s %(name)s %(message)s"
-        )
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     if len(sys.argv) != 2 or sys.argv[1] not in ("news", "bars"):
         sys.exit("usage: pfe-stream news|bars")
     run(sys.argv[1])

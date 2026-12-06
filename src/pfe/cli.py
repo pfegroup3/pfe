@@ -31,5 +31,6 @@ def main() -> None:
     else:
         getattr(jobs, a.cmd)()
 
+
 if __name__ == "__main__":
     main()

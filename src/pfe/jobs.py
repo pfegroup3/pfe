@@ -1,6 +1,7 @@
 """
-    Tâches Databricks (python_wheel_task) : ingestion batch, enrichissement, ML, santé.
+Tâches Databricks (python_wheel_task) : ingestion batch, enrichissement, ML, santé.
 """
+
 from __future__ import annotations
 
 import logging
@@ -29,7 +30,7 @@ def ingest(source: str, lookback_days: int = 3) -> None:
 
 def enrich(lookback_hours: int = 72) -> None:
     """
-        Silver -> Business Vault : dédoublonnage, séance, sentiment FinBERT, catégorie.
+    Silver -> Business Vault : dédoublonnage, séance, sentiment FinBERT, catégorie.
     """
 
     from pfe.common.runlog import run_log
@@ -49,7 +50,10 @@ def enrich(lookback_hours: int = 72) -> None:
             return
         pdf["text"] = pdf["headline"].fillna("") + ". " + pdf["summary"].fillna("")
         d = cluster_articles(pdf)
-        sess = build_sessions((since - timedelta(days=10)).date().isoformat(), (datetime.now(timezone.utc) + timedelta(days=14)).date().isoformat())
+        sess = build_sessions(
+            (since - timedelta(days=10)).date().isoformat(),
+            (datetime.now(timezone.utc) + timedelta(days=14)).date().isoformat(),
+        )
         d = attach_session(d, sess)
         # disponibilité : jamais avant la 1re vue réelle (évite le biais d'anticipation en backfill/rejeu)
         d["available_utc"] = d[["published_utc", "first_seen_utc"]].max(axis=1)
@@ -76,10 +80,27 @@ def enrich(lookback_hours: int = 72) -> None:
         d["cluster_size"] = d["cluster_size"].astype("int32")
         st.kept = len(d)
 
-        cols = ["hk_article", "published_utc", "updated_utc", "first_seen_utc", "available_utc",
-                    "cluster_id", "is_first", "dup_rank", "cluster_size", "session_type", "session_date",
-                    "reaction_start_utc", "positive", "negative", "neutral", "sentiment_score",
-                    "sentiment_label", "category", "model_version"]
+        cols = [
+            "hk_article",
+            "published_utc",
+            "updated_utc",
+            "first_seen_utc",
+            "available_utc",
+            "cluster_id",
+            "is_first",
+            "dup_rank",
+            "cluster_size",
+            "session_type",
+            "session_date",
+            "reaction_start_utc",
+            "positive",
+            "negative",
+            "neutral",
+            "sentiment_score",
+            "sentiment_label",
+            "category",
+            "model_version",
+        ]
         spark.createDataFrame(d[cols]).createOrReplaceTempView("_enriched")
 
         upd = ", ".join(f"t.{c} = s.{c}" for c in cols)
@@ -105,8 +126,9 @@ def train(experiment: str = "/Shared/pfe/event_impact") -> None:
     cat = get_settings().catalog
     res = train_and_log(df, experiment, f"{cat}.gold.event_magnitude")
     log.info(res)
-    res_dedup = train_and_log(df, experiment, f"{cat}.gold.event_magnitude_dedup",
-                              ablation=False, dedupe_window_min=75)
+    res_dedup = train_and_log(
+        df, experiment, f"{cat}.gold.event_magnitude_dedup", ablation=False, dedupe_window_min=75
+    )
     log.info({"dedup75": res_dedup})
 
     res_std = train_and_log(df, experiment, f"{cat}.gold.event_magnitude_std", target="abs_car_std")
@@ -116,6 +138,7 @@ def train(experiment: str = "/Shared/pfe/event_impact") -> None:
     res_dir_sig = train_direction(df, experiment, significant_only=True)
     log.info({"direction_signif": res_dir_sig})
 
+
 def health() -> None:
     """Contrôles de fraîcheur -> table ops.freshness (alimente le rapport « État de la plateforme »)."""
     cat = get_settings().catalog
@@ -124,6 +147,7 @@ def health() -> None:
         SELECT current_timestamp(), source, max(published_utc), max(ingested_utc),
                (unix_timestamp(current_timestamp()) - unix_timestamp(max(ingested_utc)))/60.0
         FROM {cat}.bronze.raw_events GROUP BY source""")
+
 
 def compute_car(lookback_days: int = 60, market: str = "SPY") -> None:
     """CAR [-15, +60] barres par (article signal, ticker), marché = SPY. Écrit business_vault.bv_event_car."""
@@ -168,15 +192,22 @@ def compute_car(lookback_days: int = 60, market: str = "SPY") -> None:
                 res = event_car(cache[r.symbol], mkt, t0)
                 if res:
                     ser = cache[r.symbol]
-                    pos = ser.index.searchsorted(t0, side="left")     # barres strictement avant l'événement
-                    prior = ser.iloc[max(0, pos - 390):pos]
+                    pos = ser.index.searchsorted(t0, side="left")  # barres strictement avant l'événement
+                    prior = ser.iloc[max(0, pos - 390) : pos]
                     pv15 = float(prior.iloc[-15:].std(ddof=1)) if len(prior) >= 15 else float("nan")
                     pv1d = float(prior.std(ddof=1)) if len(prior) >= 100 else float("nan")
-                    rows.append({"hk_article": r.hk_article, "hk_security": r.hk_security,
-                                 "window_start_min": -15, "window_end_min": 60,
-                                 **{k: res[k] for k in ("car", "t_stat", "p_value", "alpha", "beta", "n_est")},
-                                 "pre_vol_15m": pv15, "pre_vol_1d": pv1d,
-                                 "model_version": "market-model-ols-v1"})
+                    rows.append(
+                        {
+                            "hk_article": r.hk_article,
+                            "hk_security": r.hk_security,
+                            "window_start_min": -15,
+                            "window_end_min": 60,
+                            **{k: res[k] for k in ("car", "t_stat", "p_value", "alpha", "beta", "n_est")},
+                            "pre_vol_15m": pv15,
+                            "pre_vol_1d": pv1d,
+                            "model_version": "market-model-ols-v1",
+                        }
+                    )
         st.kept, st.rejected = len(rows), len(ev) - len(rows)
         if not rows:
             return
@@ -187,4 +218,3 @@ def compute_car(lookback_days: int = 60, market: str = "SPY") -> None:
             out[c] = out[c].astype("float64")
         out["load_ts"] = pd.Timestamp.now(tz="UTC")
         spark.createDataFrame(out).write.mode("append").saveAsTable(f"{cat}.business_vault.bv_event_car")
-
