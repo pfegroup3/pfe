@@ -1,4 +1,5 @@
 """Étude d'événements : modèle de marché, rendement anormal cumulé (CAR) et significativité."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -7,8 +8,14 @@ from scipy import stats
 
 
 def event_car(
-    stock_ret: pd.Series, mkt_ret: pd.Series, event_ts: pd.Timestamp,
-    *, pre: int = 15, post: int = 60, est_len: int = 1950, min_est: int = 300,
+    stock_ret: pd.Series,
+    mkt_ret: pd.Series,
+    event_ts: pd.Timestamp,
+    *,
+    pre: int = 15,
+    post: int = 60,
+    est_len: int = 1950,
+    min_est: int = 300,
 ) -> dict | None:
     """CAR sur [-pre, +post] minutes (en nombre de barres) autour de `event_ts`.
 
@@ -31,14 +38,31 @@ def event_car(
     car = float(ar.sum())
     t = car / (sigma * np.sqrt(len(ar))) if sigma > 0 else np.nan
     p = float(2 * stats.t.sf(abs(t), df=len(est) - 2)) if np.isfinite(t) else np.nan
-    return {"car": car, "t_stat": float(t), "p_value": p, "alpha": float(alpha), "beta": float(beta),
-            "sigma": float(sigma), "n_est": int(len(est)), "n_win": int(len(ar))}
+    return {
+        "car": car,
+        "t_stat": float(t),
+        "p_value": p,
+        "alpha": float(alpha),
+        "beta": float(beta),
+        "sigma": float(sigma),
+        "n_est": int(len(est)),
+        "n_win": int(len(ar)),
+    }
 
 
 def aggregate_car_test(cars: pd.Series) -> dict:
     """Test transversal : CAR moyen ≠ 0 (t de Student) + Wilcoxon (robuste aux queues épaisses)."""
     c = cars.dropna()
     if len(c) < 5:
-        return {"n": len(c), "mean": float(c.mean()) if len(c) else np.nan, "t_p": np.nan, "wilcoxon_p": np.nan}
-    return {"n": len(c), "mean": float(c.mean()), "t_p": float(stats.ttest_1samp(c, 0).pvalue),
-            "wilcoxon_p": float(stats.wilcoxon(c).pvalue)}
+        return {
+            "n": len(c),
+            "mean": float(c.mean()) if len(c) else np.nan,
+            "t_p": np.nan,
+            "wilcoxon_p": np.nan,
+        }
+    return {
+        "n": len(c),
+        "mean": float(c.mean()),
+        "t_p": float(stats.ttest_1samp(c, 0).pvalue),
+        "wilcoxon_p": float(stats.wilcoxon(c).pvalue),
+    }

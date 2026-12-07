@@ -1,9 +1,11 @@
 """Écritures Delta idempotentes + points de contrôle (watermarks)."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
-def merge_insert_only(spark, df, table: str, keys, source_name = None):
+
+def merge_insert_only(spark, df, table: str, keys, source_name=None):
     from delta.tables import DeltaTable
 
     cond = " AND ".join(f"t.{k} <=> s.{k}" for k in keys)

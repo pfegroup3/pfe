@@ -1,4 +1,5 @@
 """Regroupement des articles quasi identiques : 1re publication = signal, reprises = bruit."""
+
 from __future__ import annotations
 
 import re
@@ -15,8 +16,14 @@ def _shingles(text: str, k: int = 3) -> set[str]:
 
 
 def cluster_articles(
-    df: pd.DataFrame, *, id_col="hk_article", text_col="text", ts_col="published_utc",
-    threshold: float = 0.8, window: str = "48h", num_perm: int = 128,
+    df: pd.DataFrame,
+    *,
+    id_col="hk_article",
+    text_col="text",
+    ts_col="published_utc",
+    threshold: float = 0.8,
+    window: str = "48h",
+    num_perm: int = 128,
 ) -> pd.DataFrame:
     """MinHash-LSH, parcours chronologique. Ajoute cluster_id, is_first, dup_rank, cluster_size.
 

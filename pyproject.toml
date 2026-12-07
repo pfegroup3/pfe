@@ -10,7 +10,7 @@ requires-python = ">=3.10,<3.13"
 dependencies = [
   "pandas==2.1.2", "numpy>=1.26", "scipy>=1.11", "requests>=2.31", "tenacity>=8.2",
   "pandas-market-calendars>=4.4", "datasketch>=1.6", "yfinance>=0.2.40", "praw>=7.7",
-  "apache-airflow-providers-databricks==6.8.0",
+  "apache-airflow-providers-databricks==6.8.0","python-dotenv>=1.0", "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -21,7 +21,7 @@ dev = ["pytest>=8", "pytest-cov", "ruff>=0.5", "mypy>=1.10", "pandas-stubs", "ty
 
 [project.scripts]
 pfe = "pfe.cli:main"
-pfe-stream = "pfe.streaming.streamer:main"
+pfe-stream = "pfe.streaming.producer:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -29,9 +29,12 @@ where = ["src"]
 [tool.ruff]
 line-length = 110
 target-version = "py310"
+builtins = ["spark", "dbutils"]   # globaux fournis par Databricks
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S"]
-ignore = ["S101"]
+ignore = ["S101", "E501", "S608", "S311"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
 
@@ -41,3 +44,26 @@ addopts = "-q"
 
 [tool.mypy]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Fichier de pipeline Databricks : spark et dbutils sont injectés par la plateforme
+module = "pfe.pipelines.consumer"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+# Les annotations de pandas-stubs sont trop strictes pour .loc[...] et les index temporels
+module = ["pfe.transform.adjust", "pfe.ml.anomaly"]
+disable_error_code = ["call-overload", "arg-type", "operator", "type-var"]
+
+[tool.coverage.run]
+omit = [
+  "*/pfe/pipelines/*",   # pipeline DLT (spark, dlt, dbutils)
+  "*/pfe/streaming/*",   # producteur Kafka / Alpaca temps réel
+  "*/pfe/jobs.py",       # orchestration Spark
+  "*/pfe/common/lakehouse.py",
+  "*/pfe/common/runlog.py",
+]
+
+[tool.coverage.report]
+skip_empty = true      # masque les fichiers sans aucune instruction (les __init__.py vides)
+skip_covered = true    # masque aussi les fichiers déjà couverts à 100 %

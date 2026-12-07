@@ -1,4 +1,5 @@
 """Association article -> ticker avec score de confiance."""
+
 from __future__ import annotations
 
 import re
@@ -13,7 +14,9 @@ def build_alias_patterns(alias_map: dict[str, list[str]]) -> dict[str, re.Patter
     return pats
 
 
-def associate(headline: str, body: str, provided: list[str] | None, pats: dict[str, re.Pattern]) -> list[tuple[str, float, str]]:
+def associate(
+    headline: str, body: str, provided: list[str] | None, pats: dict[str, re.Pattern]
+) -> list[tuple[str, float, str]]:
     """Retourne [(ticker, confiance, méthode)]. Source > titre > corps."""
     out: dict[str, tuple[float, str]] = {t: (1.0, "source") for t in (provided or [])}
     for tkr, p in pats.items():
