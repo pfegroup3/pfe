@@ -2,16 +2,44 @@ USE CATALOG IDENTIFIER(:catalog);
 
 -- Règles métier dérivées (recalculables) : séance, cluster, sentiment, catégorie, CAR
 CREATE TABLE IF NOT EXISTS business_vault.bv_article_enriched (
-  hk_article STRING, published_utc TIMESTAMP, updated_utc TIMESTAMP, first_seen_utc TIMESTAMP, available_utc TIMESTAMP,
-  cluster_id STRING, is_first BOOLEAN, dup_rank INT, cluster_size INT,
-  session_type STRING, session_date DATE, reaction_start_utc TIMESTAMP,
-  positive DOUBLE, negative DOUBLE, neutral DOUBLE, sentiment_score DOUBLE, sentiment_label STRING, category STRING,
-  model_version STRING, load_ts TIMESTAMP DEFAULT current_timestamp())
+  hk_article STRING, 
+  published_utc TIMESTAMP, 
+  updated_utc TIMESTAMP, 
+  first_seen_utc TIMESTAMP, 
+  available_utc TIMESTAMP,
+  cluster_id STRING, 
+  is_first BOOLEAN, 
+  dup_rank INT, 
+  cluster_size INT,
+  session_type STRING, 
+  session_date DATE, 
+  reaction_start_utc TIMESTAMP,
+  positive DOUBLE, 
+  negative DOUBLE, 
+  neutral DOUBLE, 
+  sentiment_score DOUBLE, 
+  sentiment_label STRING, 
+  category STRING,
+  model_version STRING, 
+  load_ts TIMESTAMP DEFAULT current_timestamp()
+)
 TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported');
 
 CREATE TABLE IF NOT EXISTS business_vault.bv_event_car (
-  hk_article STRING, hk_security STRING, window_start_min INT, window_end_min INT, car DOUBLE, t_stat DOUBLE, p_value DOUBLE,
-  alpha DOUBLE, beta DOUBLE, n_est INT, model_version STRING, load_ts TIMESTAMP);
+  hk_article STRING, hk_security STRING, 
+  window_start_min INT, 
+  window_end_min INT, 
+  car DOUBLE, 
+  t_stat DOUBLE, 
+  p_value DOUBLE,
+  alpha DOUBLE, 
+  beta DOUBLE, 
+  n_est INT, 
+  model_version STRING, 
+  load_ts TIMESTAMP,
+  pre_vol_15m DOUBLE, 
+  pre_vol_1d DOUBLE
+);
 
 CREATE TABLE IF NOT EXISTS business_vault.bv_anomaly (hk_security STRING, bar_ts TIMESTAMP, anomaly_score DOUBLE, anomaly_type STRING, model_version STRING);
 
