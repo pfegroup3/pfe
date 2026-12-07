@@ -43,7 +43,7 @@ LEFT JOIN business_vault.bv_event_car c
 LEFT JOIN (SELECT hk_article, count(DISTINCT hk_security) AS n_tickers
            FROM vault.link_article_security GROUP BY hk_article) n
   ON n.hk_article = f.hk_article
-WHERE f.car IS NOT NULL;cl
+WHERE f.car IS NOT NULL;
 
 CREATE OR REPLACE VIEW gold.fact_realtime_feed AS
 SELECT f.*, p.predicted_magnitude, p.predicted_proba_high FROM gold.fact_news_impact f
